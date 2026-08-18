@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack - Student Manager</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background:#0f0f10; color:#3bb15e; }
+  
+  nav {
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 18px 6%; background:#1a1a1c; border-bottom:1px solid #2a2a2c;
+    position:sticky; top:0; z-index:100;
+  }
+  nav .logo { font-size:1.3rem; font-weight:bold; color:#4f7cff; }
+  nav ul { display:flex; gap:25px; list-style:none; }
+  nav ul li { cursor:pointer; padding:8px 14px; border-radius:8px; transition:0.2s; font-size:0.95rem; }
+  nav ul li:hover, nav ul li.active { background:#4f7cff; color:white; }
+
+  .container { padding: 30px 6%; max-width:1100px; margin:auto; }
+  .page { display:none; }
+  .page.active { display:block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+  h1 { font-size:1.8rem; margin-bottom:20px; }
+  h1 span { color:#4f7cff; }
+
+  /* Dashboard */
+  .stats-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:20px; margin-bottom:30px; }
+  .stat-card { background:#1a1a1c; border:1px solid #2a2a2c; border-radius:14px; padding:24px; }
+  .stat-card h3 { color:#999; font-size:0.9rem; margin-bottom:8px; text-transform:uppercase; }
+  .stat-card .value { font-size:2rem; font-weight:bold; color:#4f7cff; }
+  .stat-card.warning .value { color:#ff5c5c; }
+
+  .section-title { font-size:1.3rem; margin: 30px 0 15px; color:#4f7cff; }
+
+  /* Forms */
+  .form-row { display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+  input, select {
+    background:#1a1a1c; border:1px solid #2a2a2c; color:#e6e6e6;
+    padding:12px 16px; border-radius:8px; font-size:0.95rem; flex:1; min-width:150px;
+  }
+  input:focus, select:focus { outline:none; border-color:#4f7cff; }
+  button {
+    background:#4f7cff; color:white; border:none; padding:12px 24px;
+    border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem; transition:0.2s;
+  }
+  button:hover { background:#3d63d9; }
+  button.small { padding:6px 12px; font-size:0.85rem; }
+  button.danger { background:#ff5c5c; }
+  button.danger:hover { background:#e04545; }
+  button.success { background:#4caf50; }
+  button.success:hover { background:#3d9440; }
+
+  /* Cards */
+  .card-list { display:flex; flex-direction:column; gap:14px; }
+  .item-card {
+    background:#1a1a1c; border:1px solid #2a2a2c; border-radius:12px;
+    padding:18px 22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;
+  }
+  .item-info h4 { font-size:1.05rem; margin-bottom:5px; }
+  .item-info p { color:#999; font-size:0.85rem; }
+  .item-actions { display:flex; gap:8px; align-items:center; }
+
+  .progress-bar-bg { width:150px; height:8px; background:#2a2a2c; border-radius:10px; overflow:hidden; }
+  .progress-bar-fill { height:100%; background:#4f7cff; transition:0.3s; }
+  .progress-bar-fill.low { background:#ff5c5c; }
+
+  .badge { padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:600; }
+  .badge.pending { background:#3a3a1c; color:#ffd54f; }
+  .badge.progress { background:#1c3a3a; color:#4fd1ff; }
+  .badge.done { background:#1c3a1c; color:#4caf50; text-decoration:line-through; }
+
+  .empty-msg { text-align:center; color:#666; padding:40px; }
+
+  @media(max-width:600px){
+    nav ul { gap:12px; font-size:0.85rem; }
+    nav ul li { padding:6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">📚 EduTrack</div>
+  <ul>
+    <li class="nav-btn active" data-page="dashboard">Dashboard</li>
+    <li class="nav-btn" data-page="attendance">Attendance</li>
+    <li class="nav-btn" data-page="tasks">Tasks</li>
+  </ul>
+</nav>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="dashboard">
+    <h1>Welcome back 👋</h1>
+    <div class="stats-grid" id="statsGrid"></div>
+    
+    <div class="section-title">⚠️ Attendance Warnings</div>
+    <div class="card-list" id="warningList"></div>
+
+    <div class="section-title">📝 Upcoming Tasks</div>
+    <div class="card-list" id="upcomingTasks"></div>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div class="page" id="attendance">
+    <h1>Attendance <span>Tracker</span></h1>
+    <div class="form-row">
+      <input type="text" id="subjectName" placeholder="Subject name (e.g. Data Structures)">
+      <button onclick="addSubject()">+ Add Subject</button>
+    </div>
+    <div class="card-list" id="subjectList"></div>
+  </div>
+
+  <!-- TASKS -->
+  <div class="page" id="tasks">
+    <h1>Task <span>Manager</span></h1>
+    <div class="form-row">
+      <input type="text" id="taskTitle" placeholder="Task title (e.g. DSA Assignment 3)">
+      <input type="text" id="taskSubject" placeholder="Subject">
+      <input type="date" id="taskDate">
+      <button onclick="addTask()">+ Add Task</button>
+    </div>
+    <div class="card-list" id="taskList"></div>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA STORAGE =====
+let subjects = JSON.parse(localStorage.getItem('subjects')) || [];
+let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+function saveData() {
+  localStorage.setItem('subjects', JSON.stringify(subjects));
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+// ===== NAVIGATION =====
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.page).classList.add('active');
+    renderAll();
+  });
+});
+
+// ===== ATTENDANCE FUNCTIONS =====
+function addSubject() {
+  const name = document.getElementById('subjectName').value.trim();
+  if (!name) return alert('Please enter a subject name');
+  subjects.push({ id: Date.now(), name, total: 0, attended: 0 });
+  document.getElementById('subjectName').value = '';
+  saveData();
+  renderAll();
+}
+
+function markAttendance(id, present) {
+  const subj = subjects.find(s => s.id === id);
+  subj.total++;
+  if (present) subj.attended++;
+  saveData();
+  renderAll();
+}
+
+function deleteSubject(id) {
+  subjects = subjects.filter(s => s.id !== id);
+  saveData();
+  renderAll();
+}
+
+function getPercentage(subj) {
+  if (subj.total === 0) return 100;
+  return Math.round((subj.attended / subj.total) * 100);
+}
+
+function classesCanSkip(subj) {
+  // How many more absences allowed while staying >= 75%
+  if (subj.total === 0) return '-';
+  let attended = subj.attended, total = subj.total;
+  let skips = 0;
+  while (((attended) / (total + 1)) * 100 >= 75) {
+    total++; skips++;
+    if (skips > 50) break;
+  }
+  return skips;
+}
+
+function renderSubjects() {
+  const list = document.getElementById('subjectList');
+  if (!list) return;
+  if (subjects.length === 0) {
+    list.innerHTML = '<div class="empty-msg">No subjects added yet. Add one above!</div>';
+    return;
+  }
+  list.innerHTML = subjects.map(s => {
+    const pct = getPercentage(s);
+    const low = pct < 75;
+    return `
+    <div class="item-card">
+      <div class="item-info">
+        <h4>${s.name}</h4>
+        <p>${s.attended} / ${s.total} classes attended ${low ? `· ⚠️ Below 75%` : `· Can skip ${classesCanSkip(s)} more`}</p>
+      </div>
+      <div class="item-actions">
+        <div class="progress-bar-bg"><div class="progress-bar-fill ${low ? 'low' : ''}" style="width:${pct}%"></div></div>
+        <strong>${pct}%</strong>
+        <button class="small success" onclick="markAttendance(${s.id}, true)">Present</button>
+        <button class="small danger" onclick="markAttendance(${s.id}, false)">Absent</button>
+        <button class="small" onclick="deleteSubject(${s.id})">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== TASK FUNCTIONS =====
+function addTask() {
+  const title = document.getElementById('taskTitle').value.trim();
+  const subject = document.getElementById('taskSubject').value.trim();
+  const date = document.getElementById('taskDate').value;
+  if (!title || !date) return alert('Please enter task title and due date');
+  tasks.push({ id: Date.now(), title, subject, date, status: 'pending' });
+  document.getElementById('taskTitle').value = '';
+  document.getElementById('taskSubject').value = '';
+  document.getElementById('taskDate').value = '';
+  saveData();
+  renderAll();
+}
+
+function cycleStatus(id) {
+  const task = tasks.find(t => t.id === id);
+  if (task.status === 'pending') task.status = 'progress';
+  else if (task.status === 'progress') task.status = 'done';
+  else task.status = 'pending';
+  saveData();
+  renderAll();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveData();
+  renderAll();
+}
+
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  if (!list) return;
+  if (tasks.length === 0) {
+    list.innerHTML = '<div class="empty-msg">No tasks added yet. Add one above!</div>';
+    return;
+  }
+  const sorted = [...tasks].sort((a,b) => new Date(a.date) - new Date(b.date));
+  list.innerHTML = sorted.map(t => `
+    <div class="item-card">
+      <div class="item-info">
+        <h4>${t.title}</h4>
+        <p>${t.subject || 'General'} · Due: ${formatDate(t.date)}</p>
+      </div>
+      <div class="item-actions">
+        <span class="badge ${t.status}" style="cursor:pointer" onclick="cycleStatus(${t.id})">
+          ${t.status === 'pending' ? 'Pending' : t.status === 'progress' ? 'In Progress' : 'Done'}
+        </span>
+        <button class="small" onclick="deleteTask(${t.id})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const statsGrid = document.getElementById('statsGrid');
+  if (!statsGrid) return;
+
+  const avgAttendance = subjects.length 
+    ? Math.round(subjects.reduce((sum,s) => sum + getPercentage(s), 0) / subjects.length) 
+    : 0;
+  const pendingTasks = tasks.filter(t => t.status !== 'done').length;
+  const lowAttendanceSubjects = subjects.filter(s => getPercentage(s) < 75).length;
+
+  statsGrid.innerHTML = `
+    <div class="stat-card">
+      <h3>Total Subjects</h3>
+      <div class="value">${subjects.length}</div>
+    </div>
+    <div class="stat-card">
+      <h3>Avg Attendance</h3>
+      <div class="value">${avgAttendance}%</div>
+    </div>
+    <div class="stat-card ${pendingTasks > 0 ? 'warning' : ''}">
+      <h3>Pending Tasks</h3>
+      <div class="value">${pendingTasks}</div>
+    </div>
+    <div class="stat-card ${lowAttendanceSubjects > 0 ? 'warning' : ''}">
+      <h3>Low Attendance</h3>
+      <div class="value">${lowAttendanceSubjects}</div>
+    </div>
+  `;
+
+  // Warnings
+  const warningList = document.getElementById('warningList');
+  const lowSubjects = subjects.filter(s => getPercentage(s) < 75);
+  warningList.innerHTML = lowSubjects.length === 0
+    ? '<div class="empty-msg">✅ No attendance warnings. Great job!</div>'
+    : lowSubjects.map(s => `
+      <div class="item-card">
+        <div class="item-info">
+          <h4>${s.name}</h4>
+          <p>Attendance: ${getPercentage(s)}% — needs improvement!</p>
+        </div>
+      </div>
+    `).join('');
+
+  // Upcoming tasks
+  const upcomingTasks = document.getElementById('upcomingTasks');
+  const pending = [...tasks].filter(t => t.status !== 'done')
+    .sort((a,b) => new Date(a.date) - new Date(b.date)).slice(0,5);
+  upcomingTasks.innerHTML = pending.length === 0
+    ? '<div class="empty-msg">🎉 No pending tasks!</div>'
+    : pending.map(t => `
+      <div class="item-card">
+        <div class="item-info">
+          <h4>${t.title}</h4>
+          <p>${t.subject || 'General'} · Due: ${formatDate(t.date)}</p>
+        </div>
+        <span class="badge ${t.status}">${t.status === 'pending' ? 'Pending' : 'In Progress'}</span>
+      </div>
+    `).join('');
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderDashboard();
+  renderSubjects();
+  renderTasks();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
